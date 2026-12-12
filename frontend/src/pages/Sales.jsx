@@ -7,6 +7,7 @@ export default function Sales() {
   const [sales, setSales] = useState([]);
   const [filteredSales, setFilteredSales] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [showFilters, setShowFilters] = useState(false);
   const [selectedSales, setSelectedSales] = useState([]);
@@ -29,12 +30,15 @@ export default function Sales() {
   }, [sales, searchTerm, filters, showDeleted]);
 
   const loadSales = async () => {
+    setLoading(true);
+    setLoadError(false);
     try {
       const response = await salesAPI.getAll(showDeleted);
       setSales(response.data);
       setLoading(false);
     } catch (error) {
       console.error('Error loading sales:', error);
+      setLoadError(true);
       setLoading(false);
     }
   };
@@ -320,7 +324,17 @@ export default function Sales() {
       </div>
 
       <div className="bg-white shadow rounded-lg overflow-hidden">
-        {sales.length === 0 ? (
+        {loadError ? (
+          <div className="text-center py-12">
+            <p className="text-red-600">Unable to load sales. Please try again.</p>
+            <button
+              onClick={loadSales}
+              className="mt-4 inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 hover:bg-gray-50"
+            >
+              Retry
+            </button>
+          </div>
+        ) : sales.length === 0 ? (
           <div className="text-center py-12">
             <p className="text-gray-500">
               {showDeleted ? 'No deleted bills' : 'No sales found'}

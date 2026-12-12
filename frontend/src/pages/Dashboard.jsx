@@ -10,12 +10,16 @@ export default function Dashboard() {
     totalProducts: 0,
     recentSales: [],
   });
+  const [loadError, setLoadError] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     loadStats();
   }, []);
 
   const loadStats = async () => {
+    setLoading(true);
+    setLoadError(false);
     try {
       const [salesRes, customersRes, productsRes] = await Promise.all([
         salesAPI.getAll(),
@@ -31,13 +35,16 @@ export default function Dashboard() {
       });
     } catch (error) {
       console.error('Error loading stats:', error);
+      setLoadError(true);
+    } finally {
+      setLoading(false);
     }
   };
 
   const statCards = [
-    { label: 'Total Sales', value: stats.totalSales, icon: FileText, color: 'bg-blue-500' },
-    { label: 'Customers', value: stats.totalCustomers, icon: Users, color: 'bg-green-500' },
-    { label: 'Products', value: stats.totalProducts, icon: Package, color: 'bg-purple-500' },
+    { label: 'Total Sales', value: loading || loadError ? '—' : stats.totalSales, icon: FileText, color: 'bg-blue-500' },
+    { label: 'Customers', value: loading || loadError ? '—' : stats.totalCustomers, icon: Users, color: 'bg-green-500' },
+    { label: 'Products', value: loading || loadError ? '—' : stats.totalProducts, icon: Package, color: 'bg-purple-500' },
   ];
 
   return (
@@ -72,7 +79,19 @@ export default function Dashboard() {
           <h3 className="text-lg leading-6 font-medium text-gray-900">Recent Sales</h3>
         </div>
         <div className="px-4 py-5 sm:p-6">
-          {stats.recentSales.length === 0 ? (
+          {loading ? (
+            <p className="text-gray-500 text-center py-4">Loading sales...</p>
+          ) : loadError ? (
+            <div className="text-center py-4">
+              <p className="text-red-600">Unable to load dashboard data. Please try again.</p>
+              <button
+                onClick={loadStats}
+                className="mt-3 text-sm text-blue-600 hover:text-blue-800"
+              >
+                Retry
+              </button>
+            </div>
+          ) : stats.recentSales.length === 0 ? (
             <p className="text-gray-500 text-center py-4">No sales yet</p>
           ) : (
             <div className="overflow-x-auto">

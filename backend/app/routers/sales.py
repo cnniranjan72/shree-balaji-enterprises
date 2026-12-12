@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import or_
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload, selectinload
 from typing import List
 from datetime import datetime
 from .. import models, schemas
@@ -72,7 +72,10 @@ def create_sale(sale: schemas.SaleCreate, db: Session = Depends(get_db)):
 
 @router.get("", response_model=List[schemas.SaleWithDetails])
 def get_sales(skip: int = 0, limit: int = 500, show_deleted: bool = False, db: Session = Depends(get_db)):
-    query = db.query(models.Sale)
+    query = db.query(models.Sale).options(
+        joinedload(models.Sale.customer),
+        selectinload(models.Sale.items),
+    )
     if show_deleted:
         query = query.filter(models.Sale.status == "deleted")
     else:
